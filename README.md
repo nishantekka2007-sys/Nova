@@ -47,6 +47,20 @@ python3 -m http.server 3000 --bind 127.0.0.1
 
 Open **http://127.0.0.1:3000**.
 
+## Vercel-hosted interface
+
+The frontend is connected to Vercel at https://nova-nishantekka2007-6282.vercel.app. The Vercel deployment hosts the interface; it cannot host or reach the Ollama process running on your Mac. To use your private local model through the hosted interface, keep Ollama running and start only the local FastAPI bridge:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Then open the Vercel URL. The browser connects to your own machine at 127.0.0.1:8000; prompts are sent from your browser to your local API and then to Ollama. This is a local-device workflow, not a cloud-hosted backend. Do not use this hosted interface on an untrusted device.
+
 ## Configuration
 
 The backend reads:

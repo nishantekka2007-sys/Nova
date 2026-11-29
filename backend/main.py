@@ -15,7 +15,7 @@ ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "NOVA_ALLOWED_ORIGINS",
-        "http://127.0.0.1:3000,http://localhost:3000",
+        "http://127.0.0.1:3000,http://localhost:3000,https://nova-nishantekka2007-6282.vercel.app,https://nova-git-main-nishantekka2007-6282.vercel.app",
     ).split(",")
     if origin.strip()
 ]
