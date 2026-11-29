@@ -1,84 +1,75 @@
-# NOVA
+# NOVA — Personal Intelligence
 
-A local-first AI companion demo for macOS, powered by Ollama. This repository is the clean, runnable demo foundation; it does not contain the earlier Antigravity workspace or claim the previous five milestones have been imported.
+NOVA is a local-first personal AI workspace. The Vercel deployment hosts the browser application; the AI runtime is a separate FastAPI bridge connected to Ollama.
 
-## What works in this demo
+## What is implemented in the current web app
 
-- Chat UI with conversation history stored in the browser's local storage.
-- FastAPI backend that talks to a local Ollama server.
-- Model discovery from Ollama; the UI lets you select an installed model.
-- Health status for the backend and Ollama.
-- Local-only request path: the backend sends prompts only to the configured Ollama URL. There is no cloud-provider fallback.
-- Clear errors when Ollama is offline or no model is installed.
+- Chat interface with separate conversations and browser-local session history.
+- Ollama model discovery and backend connection health checks.
+- Configurable backend URL, so the browser is not hard-wired to one address.
+- Memory vault with add/delete controls. Memories are stored in this browser profile and can optionally be injected into chat context.
+- Personality presets and a custom system instruction.
+- Browser speech recognition for voice input where supported by the browser.
+- Browser speech synthesis with voice and speed selection.
+- Camera preview and screen-sharing preview after explicit browser permission.
+- Export of local NOVA data and download of the current conversation.
+- Responsive layout for desktop and mobile.
+- No hidden cloud fallback. The current backend sends chat requests to the configured Ollama runtime only.
 
-## Requirements
+## What is not implemented yet
 
-- macOS, Windows, or Linux
-- Python 3.10+
-- Ollama installed and running
-- At least one model pulled, e.g. `ollama pull llama3.2`
+NOVA is not yet the full autonomous companion roadmap. In particular, the current release does **not** provide cloud-provider inference, account login or cross-device sync, AI image/video understanding, realtime duplex voice, autonomous computer control, external app integrations, multi-user tenancy, or collective model training. Camera and screen features are permission-gated previews only; they do not upload or interpret the media. The memory vault is browser-local, not encrypted server-side or synced between devices.
 
-## Run locally
+These capabilities require additional services, permissions, threat modelling, and in some cases explicit provider credentials and cost/privacy decisions. They are not represented as active features in this release.
 
-Terminal 1 — start Ollama if it is not already running:
+## Run NOVA locally on macOS
+
+Requirements: Python 3.10+, Ollama installed, and at least one model.
+
+1. Start Ollama. If it is not running as a background service, run `ollama serve`.
+2. Download a model if needed, for example `ollama pull llama3.2`.
+3. In a terminal, open the repository's `backend` folder and run:
 
 ```bash
-ollama serve
-```
-
-If Ollama is already running as a background service, leave it running.
-
-Terminal 2 — start the API:
-
-```bash
-cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Terminal 3 — serve the UI:
+4. Open the deployed NOVA app at https://nova-nishantekka2007-6282.vercel.app.
+5. Open **Settings → AI connection** and keep the backend URL as `http://127.0.0.1:8000` if the bridge is running on the same computer. Save & connect.
 
-```bash
-cd frontend
-python3 -m http.server 3000 --bind 127.0.0.1
-```
+You do not need to run Git commands. The frontend is deployed automatically from the GitHub `main` branch.
 
-Open **http://127.0.0.1:3000**.
+## Local development
 
-## Vercel-hosted interface
+Serve `frontend` using any static web server, then run the backend as above. The browser app defaults to `http://127.0.0.1:8000`. For another origin, set `NOVA_ALLOWED_ORIGINS` in `backend/.env` to a comma-separated allowlist. Do not use wildcard CORS for a private assistant.
 
-The frontend is connected to Vercel at https://nova-nishantekka2007-6282.vercel.app. The Vercel deployment hosts the interface; it cannot host or reach the Ollama process running on your Mac. To use your private local model through the hosted interface, keep Ollama running and start only the local FastAPI bridge:
-
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Then open the Vercel URL. The browser connects to your own machine at 127.0.0.1:8000; prompts are sent from your browser to your local API and then to Ollama. This is a local-device workflow, not a cloud-hosted backend. Do not use this hosted interface on an untrusted device.
-
-## Configuration
-
-The backend reads:
-- `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`)
-- `NOVA_ALLOWED_ORIGINS` (default `http://127.0.0.1:3000,http://localhost:3000`)
-
-Copy `.env.example` to `backend/.env` only if you want to change defaults. Do not put API keys in the frontend.
-
-## API
+## Backend API
 
 - `GET /api/health`
 - `GET /api/models`
-- `POST /api/chat` with `{ "model": "llama3.2:latest", "messages": [{ "role": "user", "content": "Hello" }] }`
+- `POST /api/chat`
 
-OpenAPI docs: http://127.0.0.1:8000/docs
+Example chat request:
 
-## Scope and safety
+```json
+{
+  "model": "llama3.2:latest",
+  "messages": [
+    {"role": "user", "content": "Hello, NOVA"}
+  ]
+}
+```
 
-This is the first working local demo, not the complete long-term NOVA vision. It does not yet implement accounts, cloud inference, voice, screen/camera access, computer control, or persistent server-side memory. Browser chat history is local to that browser profile. No destructive computer actions are implemented.
+OpenAPI docs are available at `http://127.0.0.1:8000/docs` while the local backend is running.
 
-The GitHub connector can create and inspect source files, but cannot run this application on your Mac. Run the commands above locally to verify it on your machine.
+## Privacy and security
+
+- Chat history and memory vault entries are stored in browser local storage on the device.
+- When a chat is sent, the selected conversation and (if enabled) saved memory context are sent to the backend URL configured in Settings.
+- In the default setup, the backend forwards chat messages to Ollama on the same computer.
+- Never configure a backend URL you do not trust. Do not expose the local FastAPI bridge to the public internet without authentication, TLS, rate limiting, and an explicit security review.
+- Browser camera and screen permissions are requested only after the user presses the corresponding button. Stop sharing when finished.
+- No API keys are stored in the frontend.
