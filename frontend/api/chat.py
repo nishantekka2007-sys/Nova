@@ -45,7 +45,8 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(answer,str) or not answer.strip(): respond(self,502,{"detail":"Groq returned an empty response."});return
             respond(self,200,{"message":{"role":"assistant","content":answer},"model":result.get("model",model),"done":True,"provider":"Groq","usage":result.get("usage",{})})
         except urllib.error.HTTPError as e:
-            respond(self,429 if e.code==429 else 502,{"detail":"Groq request failed. Check API access and model availability."})
+            status=e.code if e.code in (401,403,429) else 502
+            respond(self,status,{"detail":"Groq rejected the credential or request (HTTP "+str(e.code)+"). Check API access and model availability."})
         except Exception as e:
             msg=str(e)
             status=401 if msg.startswith("PROVIDER_401:") else 403 if msg.startswith("PROVIDER_403:") else 429 if msg.startswith("PROVIDER_429:") else 502
