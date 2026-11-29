@@ -1,11 +1,15 @@
 import os
+from pathlib import Path
 from typing import Literal
 
 import httpx
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Load optional backend/.env without ever exposing it to the frontend.
+load_dotenv(Path(__file__).with_name(".env"))
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 ALLOWED_ORIGINS = [
     origin.strip()
@@ -16,7 +20,7 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
-app = FastAPI(title="NOVA Local API", version="0.1.0")
+app = FastAPI(title="NOVA Local API", version="0.1.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -93,10 +97,7 @@ async def chat(request: ChatRequest):
         )
 
     messages = [
-        {
-            "role": message.role,
-            "content": message.content,
-        }
+        {"role": message.role, "content": message.content}
         for message in request.messages
     ]
     system_prompt = (
