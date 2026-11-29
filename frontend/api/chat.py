@@ -17,7 +17,7 @@ def groq(path,payload,timeout=90):
     except urllib.error.HTTPError as e:
         try: msg=json.loads(e.read().decode()).get("error",{}).get("message","Groq request failed.")
         except Exception: msg="Groq request failed."
-        raise RuntimeError(("AUTH: " if e.code==401 else "")+str(msg)[:400])
+        raise RuntimeError("PROVIDER_"+str(e.code)+": "+str(msg)[:400])
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
@@ -48,6 +48,8 @@ class handler(BaseHTTPRequestHandler):
             respond(self,429 if e.code==429 else 502,{"detail":"Groq request failed. Check API access and model availability."})
         except Exception as e:
             msg=str(e)
-            respond(self,401 if msg.startswith("AUTH:") else 502,{"detail":msg if msg.startswith("AUTH:") else "NOVA could not complete the request. "+type(e).__name__})
+            status=401 if msg.startswith("PROVIDER_401:") else 403 if msg.startswith("PROVIDER_403:") else 429 if msg.startswith("PROVIDER_429:") else 502
+            safe=msg.split(": ",1)[1] if msg.startswith("PROVIDER_") else "NOVA could not complete the request. "+type(e).__name__
+            respond(self,status,{"detail":safe})
     def do_GET(self): respond(self,405,{"detail":"Method not allowed."})
     def log_message(self,*args): pass
